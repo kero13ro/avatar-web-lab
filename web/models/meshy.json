@@ -1,0 +1,129 @@
+{
+  "animation_glb": null,
+  "animation_fbx": null,
+  "model_glb": {
+    "url": "https://v3b.fal.media/files/b/0ab49053/-fDbIpmd5-B9O04TWGsXd_model.glb",
+    "content_type": "model/gltf-binary",
+    "file_name": "model.glb",
+    "file_size": 10035484
+  },
+  "thumbnail": {
+    "url": "https://v3b.fal.media/files/b/0ab49054/b1kQF_3ebuXaiyk0Lx9xB_preview.png",
+    "content_type": "image/png",
+    "file_name": "preview.png",
+    "file_size": 132208
+  },
+  "model_urls": {
+    "glb": {
+      "url": "https://v3b.fal.media/files/b/0ab49053/-fDbIpmd5-B9O04TWGsXd_model.glb",
+      "content_type": "model/gltf-binary",
+      "file_name": "model.glb",
+      "file_size": 10035484
+    },
+    "fbx": {
+      "url": "https://v3b.fal.media/files/b/0ab49053/t7d-c0WZ8mev7aGY4jD-e_model.fbx",
+      "content_type": "application/vnd.autodesk.fbx",
+      "file_name": "model.fbx",
+      "file_size": 9851548
+    },
+    "obj": {
+      "url": "https://v3b.fal.media/files/b/0ab49053/lm0cvjE1Dy1fZazmRzU1T_model.obj",
+      "content_type": "model/obj",
+      "file_name": "model.obj",
+      "file_size": 4955784
+    },
+    "usdz": {
+      "url": "https://v3b.fal.media/files/b/0ab49053/q2hMsM-3kvAwea1K6kc6l_model.usdz",
+      "content_type": "model/vnd.usdz+zip",
+      "file_name": "model.usdz",
+      "file_size": 10536207
+    },
+    "blend": null,
+    "stl": {
+      "url": "https://v3b.fal.media/files/b/0ab49054/jp2JHuVwduHeqTKVAVX9C_model.stl",
+      "content_type": "model/stl",
+      "file_name": "model.stl",
+      "file_size": 2583334
+    }
+  },
+  "texture_urls": [
+    {
+      "base_color": {
+        "url": "https://v3b.fal.media/files/b/0ab49054/eii6VIZTkJY5MzPM3r1Xd_texture_0.png",
+        "content_type": "image/png",
+        "file_name": "texture_0.png",
+        "file_size": 4837807
+      },
+      "metallic": {
+        "url": "https://v3b.fal.media/files/b/0ab49055/eqHTdIGIPO5Hrlbq_slqC_texture_0_metallic.png",
+        "content_type": "image/png",
+        "file_name": "texture_0_metallic.png",
+        "file_size": 29091
+      },
+      "normal": {
+        "url": "https://v3b.fal.media/files/b/0ab49055/a8BP7anJB8TlIu6tBY7_P_texture_0_normal.png",
+        "content_type": "image/png",
+        "file_name": "texture_0_normal.png",
+        "file_size": 4291614
+      },
+      "roughness": {
+        "url": "https://v3b.fal.media/files/b/0ab49055/95_oRPVBRbTgKDi8qcbDq_texture_0_roughness.png",
+        "content_type": "image/png",
+        "file_name": "texture_0_roughness.png",
+        "file_size": 1119961
+      }
+    }
+  ],
+  "seed": 528577824,
+  "rigged_character_glb": {
+    "url": "https://v3b.fal.media/files/b/0ab49059/f3X-njBF75hJYNgcnG561_rigged_character.glb",
+    "content_type": "model/gltf-binary",
+    "file_name": "rigged_character.glb",
+    "file_size": 11948716
+  },
+  "rigged_character_fbx": {
+    "url": "https://v3b.fal.media/files/b/0ab49059/_d1p2QvVAHBU-QBTDdZI9_rigged_character.fbx",
+    "content_type": "application/vnd.autodesk.fbx",
+    "file_name": "rigged_character.fbx",
+    "file_size": 10782364
+  },
+  "basic_animations": {
+    "walking_glb": {
+      "url": "https://v3b.fal.media/files/b/0ab49058/WOmDIZMV56qIpUMU6rKtY_walking.glb",
+      "content_type": "model/gltf-binary",
+      "file_name": "walking.glb",
+      "file_size": 11928824
+    },
+    "walking_fbx": {
+      "url": "https://v3b.fal.media/files/b/0ab49059/Hc3MCUdzONtqeeRgiCdPJ_walking.fbx",
+      "content_type": "application/vnd.autodesk.fbx",
+      "file_name": "walking.fbx",
+      "file_size": 10818732
+    },
+    "walking_armature_glb": {
+      "url": "https://v3b.fal.media/files/b/0ab49058/inM7GLd0pWnT2XAs4sniH_walking_armature.glb",
+      "content_type": "model/gltf-binary",
+      "file_name": "walking_armature.glb",
+      "file_size": 90044
+    },
+    "running_glb": {
+      "url": "https://v3b.fal.media/files/b/0ab49059/Ey6wVyik17h--hRb9v2_Y_running.glb",
+      "content_type": "model/gltf-binary",
+      "file_name": "running.glb",
+      "file_size": 11918232
+    },
+    "running_fbx": {
+      "url": "https://v3b.fal.media/files/b/0ab49059/2B9k9AIqfEvs2B6rJwI8s_running.fbx",
+      "content_type": "application/vnd.autodesk.fbx",
+      "file_name": "running.fbx",
+      "file_size": 10801724
+    },
+    "running_armature_glb": {
+      "url": "https://v3b.fal.media/files/b/0ab49058/1d4YbIuIEjqG5UnudRcxe_running_armature.glb",
+      "content_type": "model/gltf-binary",
+      "file_name": "running_armature.glb",
+      "file_size": 79440
+    }
+  },
+  "rig_task_id": "01a22d46-0ee9-763c-a9c5-85a41d30bfc2"
+}

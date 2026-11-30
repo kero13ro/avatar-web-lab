@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avatar Lab</title>
+<style>
+html,body{margin:0;height:100%;background:#1d2a2e;overflow:hidden;font:14px system-ui}
+nav{position:fixed;top:12px;left:12px;display:flex;gap:6px}
+nav a{color:#cfe;padding:4px 10px;border-radius:6px;background:#0006;text-decoration:none}
+nav a.on{background:#cfe;color:#123}
+aside{position:fixed;top:56px;right:12px;display:grid;gap:6px;padding:10px;border-radius:8px;background:#0008;color:#cfe}
+aside label{display:grid;grid-template-columns:90px 140px;align-items:center}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.AgXToneMapping;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#1d2a2e');
+// 柔和環境光當底，再用 key / rim 做出參考圖那種冷色背景 + 暖色臉的對比
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment()).texture;
+scene.environmentIntensity = 0.35;
+const key = new THREE.DirectionalLight('#ffe2cc', 2.2); key.position.set(-2, 3, 4);
+const rim = new THREE.DirectionalLight('#9fd0ff', 3.0); rim.position.set(3, 2, -4);
+scene.add(key, rim);
+
+const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 100);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+
+// ?m=meshy → models/meshy.glb；沒給就用 Blender 建的 avatar.glb
+const m = new URLSearchParams(location.search).get('m');
+const nav = document.createElement('nav');
+nav.innerHTML = ['', 'hunyuan', 'tripo', 'meshy', 'meshy-walking', 'rodin', 'trellis', 'tripo-rigged-walking', 'tripo-rigged-animation', 'tripo-face']
+  .map((n) => `<a href="?m=${n}" ${n === (m ?? '') ? 'class=on' : ''}>${n || 'blender'}</a>`).join('');
+document.body.appendChild(nav);
+
+let mixer;
+new GLTFLoader().load(m ? `models/${m}.glb` : 'avatar.glb', (gltf) => {
+  const avatar = gltf.scene;
+  // AI 模型的金屬度貼圖有雜訊 → 皮膚、頭髮出現白色金屬反光；風格化角色一律非金屬
+  avatar.traverse((o) => o.material && (o.material.metalness = 0));
+  scene.add(avatar);
+  // 依外框取景：各家輸出的尺寸、原點都不同
+  const head = avatar.getObjectByName('Head'); // 只認 mesh：綁骨模型常有同名骨頭
+  const box = new THREE.Box3().setFromObject(head?.isMesh ? head : avatar);
+  const size = box.getSize(new THREE.Vector3()).length();
+  controls.target.copy(box.getCenter(new THREE.Vector3()));
+  camera.position.copy(controls.target).add(new THREE.Vector3(0, 0, size * 2));
+  camera.near = size / 100; camera.far = size * 100; camera.updateProjectionMatrix();
+  if (gltf.animations.length) {
+    mixer = new THREE.AnimationMixer(avatar);
+    mixer.clipAction(gltf.animations[0]).play();
+  }
+  setupFace(avatar, box);
+  // 除錯：?yaw=35 鏡頭繞目標轉幾度；?set=blinkLeft,smile 直接套用表情
+  const q = new URLSearchParams(location.search);
+  camera.position.sub(controls.target).applyAxisAngle(new THREE.Vector3(0, 1, 0), (+q.get('yaw') || 0) * Math.PI / 180).add(controls.target);
+  q.get('set')?.split(',').forEach((k) => setMorph(k, 1));
+  window.avatar = avatar; // 方便在 console 調整
+});
+
+// --- 表情：有 morph target 就鏡頭拉到臉、列滑桿、自動眨眼 ---
+let faceMeshes = [];
+const setMorph = (name, v) => faceMeshes.forEach((o) => {
+  const i = o.morphTargetDictionary[name];
+  if (i !== undefined) o.morphTargetInfluences[i] = v;
+});
+function setupFace(avatar, box) {
+  avatar.traverse((o) => o.morphTargetDictionary && faceMeshes.push(o));
+  if (!faceMeshes.length) return;
+  const h = box.getSize(new THREE.Vector3()).y;
+  const headPos = avatar.getObjectByName('Head').getWorldPosition(new THREE.Vector3());
+  controls.target.set(headPos.x, headPos.y + h * 0.055, headPos.z);
+  camera.position.copy(controls.target).add(new THREE.Vector3(0, 0, h * 0.45));
+  const panel = document.createElement('aside');
+  panel.innerHTML = Object.keys(faceMeshes[0].morphTargetDictionary).map((n) =>
+    `<label>${n}<input type=range min=0 max=1 step=0.01 value=0 data-k=${n}></label>`).join('');
+  panel.oninput = (e) => setMorph(e.target.dataset.k, +e.target.value);
+  document.body.appendChild(panel);
+  (function blink() { // 2–5 秒眨一次，閉眼 150ms
+    setTimeout(() => { setMorph('blink', 1); setTimeout(() => { setMorph('blink', 0); blink(); }, 150); },
+      2000 + Math.random() * 3000);
+  })();
+}
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  controls.update();
+  mixer?.update(clock.getDelta());
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>

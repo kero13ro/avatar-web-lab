@@ -1,0 +1,9 @@
+time,endpoint,usd,note
+2026-12-01T00:21,fal-ai/nano-banana-2,0.16,概念圖 x2（補記）
+2026-12-01T00:22,hunyuan-3d/v3.6/image-to-3d,1.4,hunyuan（補記）
+2026-12-01T00:22,tripo3d/h3.1/image-to-3d,0.4,tripo 第 1 次（補記）
+2026-12-01T00:22,meshy/v7.1/image-to-3d,1.4,meshy + rigging（補記）
+2026-12-01T00:22,fal-ai/hyper3d/rodin/v2.5,0.4,rodin（補記）
+2026-12-01T00:22,fal-ai/trellis-2,0.3,trellis 1024p（補記）
+2026-12-01T00:29,tripo3d/h3.1/image-to-3d,0.4,tripo 第 2 次 align_image（補記）
+2026-12-01T00:38,meshy/rigging,0.32,tripo-rigged + animation（補記）

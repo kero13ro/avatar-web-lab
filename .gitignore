@@ -1,0 +1,5 @@
+*.blend1
+.DS_Store
+blender/preview.png
+.env
+參考圖/

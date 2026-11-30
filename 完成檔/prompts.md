@@ -1,0 +1,21 @@
+# 概念圖 prompt
+
+## 風格方向參考（`參考圖/`，已 gitignore，只放本機）
+三張是使用者提供的動畫截圖，**只作為風格方向，不可當作生成輸入**（不能傳 `--ref`，不能走 edit 端點），否則角色會變成原作的翻版。出處和授權未確認，所以不 commit。
+
+| 檔案 | 參考的部分 |
+|---|---|
+| `style-01-alien-girl-hoodie.png` | 角色比例（大頭、大眼）、深色粗上睫毛、短鮑伯頭、尖耳朵、寬鬆過大的毛衣、柔和的 SSS 皮膚、冷色背景配暖色的臉 |
+| `style-02-officer-closeup.png` | 表情細節：下垂的眼瞼、眉形、微張的嘴；頭髮的高光和分束；室內暗色調打光 |
+| `style-03-interrogation-two-shot.png` | 場景氣氛：低調的冷綠和藍灰色環境光、rim light 勾出輪廓、桌面反光；包頭髮型的側面輪廓 |
+
+我們的角色是**原創**，只取上面這些風格特徵；刻意不帶觸角、毛衣上的字樣和徽章等原作角色的辨識元素。
+
+## nano-banana-2-20261201-0021-{1,2}.png
+fal-image-gen skill，`--model nano-banana-2 --aspect 1:1 --num 2`（$0.16）。採用 `-2`（尖耳明顯、頭身比較 Q）。
+
+```
+Original character concept for a 3D model turnaround: a cute stylized young woman, full body, standing in a relaxed A-pose, arms slightly away from body, facing the camera directly, front view, centered, entire figure visible head to feet. Stylized 3D animated film look like a modern Blender short film: soft subsurface skin, large expressive brown eyes with thick dark upper lashes, small nose, small mouth, short messy dark-brown bob haircut with uneven bangs, slightly pointed elf-like ears. Wearing an oversized light-gray crewneck sweater with long sleeves covering the hands, dark shorts, simple sneakers. Clean plain light-gray studio background, soft even lighting, no shadows on background, no props, no text, no logo.
+```
+
+image-to-3D 用的概念圖：1:1、正面、A-pose、全身入鏡、乾淨背景。比例別用 skill 預設的 16:9。
