@@ -6,6 +6,7 @@
 - `gen3d.py`：呼叫 fal 的 image-to-3D 和綁骨服務（`--rig`）。輸出 `web/models/<名稱>.glb` 和原始回應 `<名稱>.json`，並估價寫進 `costs.csv`。`fix_tripo()` 會自動修正 Tripo 的方向和貼圖大小。
 - `blender/fix_weights.py in out`：修 AI 自動綁骨的腿部權重。胯下以下只保留同側腿骨的權重，再做平滑；離大腿骨超過 `THIGH_RADIUS` 的頂點（寬鬆衣服的下擺）不動。
 - `blender/face_rig.py in out [preview前綴]`：加 7 個表情 morph。眨眼是把眼睛區域壓扁；嘴巴是沿唇線切開網格，補上口腔和上牙。開頭的 `EYES`、`MOUTH` 等座標是針對 tripo-rigged 校準的，換模型要重新量（做一張正交正面渲染加格線來量）。
+- `blender/preview_walk.py in.glb out.png [n]`：驗證用。從側面渲染走路動畫 n 格並拼成一條；固定關掉陰影，鏡頭跟著 Hips 走（`make check`）。
 - `blender/build_avatar.py`：第一版，用 primitive 拼的佔位角色，只當作流程範例。
 - `web/index.html`：three.js（importmap 走 CDN，不需要 build）。打光是 RoomEnvironment 加上暖色 key light 和冷色 rim light，tone mapping 用 AgX。
 - `完成檔/`：概念圖和 `prompts.md`（含每張風格參考圖取了哪些特徵）。
@@ -28,7 +29,13 @@
 - **口腔位置：** 要放在嘴唇範圍內皮膚最靠後的位置之後，否則斜角看會穿出臉頰。量 `y` 時要排除後腦勺（只取 `y < FRONT_Y`）。
 - **headless Chrome 截圖：** 要用 `--timeout=40000`（真實時間）。`--virtual-time-budget` 等不到大貼圖解碼完；macOS 也沒有 `timeout` 指令。大檔案偶爾還是會在載入完成前就截圖，空白時重截一次即可。
 - **Claude in Chrome：** 這個 session 連到的 Chrome 不在本機，打不開 localhost，驗證要用本機的 headless Chrome。
+- **Blender 預覽的陰影：** 太陽光陰影在大腿內側這類被遮擋的區域，會產生顆粒狀的取樣雜訊，看起來像模型壞掉。驗證渲染一律關陰影（網頁也沒開）。判斷瑕疵來源要逐一排除：只看貼圖顏色（workbench）→ 素模 → 拔法線貼圖 → 固定粗糙度 → 關陰影。
+- **根位移：** 走路動畫帶根位移，固定鏡頭會拍到別條腿或拍出畫面，鏡頭要跟著 `Hips` 骨頭走。
+- **概念圖兩腿太近：** 生成時大腿內側會黏在一起，造成綁骨「蹼」、膝蓋摺痕、胯下尖角。下次概念圖要兩腿分開站。
 - **Subsurface：** glTF 不會帶 Principled 的 Subsurface，皮膚的通透感由 web 端的打光補足。
+
+## 下一輪
+用完整流程重出（多視角、兩腿分開），步驟寫在 README 的「下一輪」。新模型確實比舊版好，才換成主力。
 
 ## 刻意簡化（ponytail）
 - 表情是直接拉皮膚做出來的，沒有獨立的眼皮和嘴唇網格。品質上限見 README 的「已知問題」。

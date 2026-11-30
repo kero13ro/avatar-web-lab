@@ -1,4 +1,4 @@
-.PHONY: help serve gen tripo fix face build preview
+.PHONY: help serve gen tripo fix face check build preview
 
 IMG ?= 完成檔/nano-banana-2-20261201-0021-2.png
 M := web/models
@@ -23,6 +23,10 @@ fix: ## 修 tripo-rigged*.glb 腿部權重（綁骨後跑一次；重跑會再�
 
 face: ## tripo-rigged.glb → tripo-face.glb（表情 morph）
 	blender -b -P blender/face_rig.py -- $(M)/tripo-rigged.glb $(M)/tripo-face.glb
+
+check: ## 驗證：走路動畫側面 6 格 → blender/walk-check.png（關陰影）
+	blender -b -P blender/preview_walk.py -- $(M)/tripo-rigged-walking.glb blender/walk-check.png
+	rm -f blender/walk-check.png.tmp.png
 
 build: ## 第一版：Blender 用 primitive 建模 → web/avatar.glb
 	blender -b -P blender/build_avatar.py

@@ -19,3 +19,20 @@ Original character concept for a 3D model turnaround: a cute stylized young woma
 ```
 
 image-to-3D 用的概念圖：1:1、正面、A-pose、全身入鏡、乾淨背景。比例別用 skill 預設的 16:9。
+
+## 下一輪草稿（未生成）
+重點：**兩腿分開站**（大腿內側不能黏在一起），並補上側面和背面。
+
+正面（text-to-image，1:1）：沿用上面的 prompt，把 `standing in a relaxed A-pose, arms slightly away from body` 換成：
+```
+standing in a neutral A-pose with feet shoulder-width apart and a clear gap between the thighs, arms angled about 30 degrees away from the body, palms facing inward
+```
+
+側面和背面（edit 端點，輸入 = 正面圖，各 1 張）：
+```
+Same character, same outfit, same proportions and colors, same plain light-gray studio background. Exact 90-degree side view (left profile), full body head to feet, same neutral A-pose with feet shoulder-width apart. Orthographic-like camera at chest height, no perspective distortion.
+```
+```
+Same character, same outfit, same proportions and colors, same plain light-gray studio background. Exact back view, full body head to feet, same neutral A-pose with feet shoulder-width apart. Orthographic-like camera at chest height.
+```
+注意：要是真正 90° 的側面。3/4 角度送進多視角模型，會生成扭曲的網格。

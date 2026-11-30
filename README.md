@@ -45,6 +45,7 @@ make gen     # [付費 ~$3.90] 同一張圖送 5 家 image-to-3D 比較
 make tripo   # [付費 ~$0.72] 主力流程：Tripo → 綁骨 → 修權重 → 表情
 make fix     # 只修腿部權重（綁骨後跑一次）
 make face    # 只重做表情（免費）
+make check   # 走路動畫側面 6 格 → blender/walk-check.png（關陰影，驗證腿部）
 ```
 
 ## Viewer 參數
@@ -71,9 +72,21 @@ make face    # 只重做表情（免費）
 
 每次付費生成都要記帳。`gen3d.py` 會依 fal 價目表和實際送出的參數估價，印出單次和累計金額，並寫進 `costs.csv`。用 fal-image-gen 生圖不經過 `gen3d.py`，要手動補一列。fal 的用量 API 需要 admin key，所以目前只能估價；實際帳單看 fal 後台。到 2026-12-01 為止累計約 **$4.78**。
 
-## 已知問題與下一步
+## 已知問題
 
-- **臉側貼圖拉扯：** Tripo 只拿正面圖生成，臉側和背面的貼圖是推測出來的。下一步改用多視角：用 nano-banana 補畫側面和背面，再丟 `tripo3d/h3.1/multiview-to-3d`（約 $0.88）。
+- **臉側貼圖拉扯：** Tripo 只拿正面圖生成，臉側和背面的貼圖是推測出來的。
+- **腿部小瑕疵：** 膝蓋彎曲時前方有細摺痕，胯下和短褲交界有小尖角。根源是概念圖兩腿站得太近，生成時大腿內側黏在一起；之前的大腿「蹼」也是同一個原因，目前靠 `fix_weights.py` 補救。
+  - 注意：Blender 預覽若開了陰影，大腿內側會出現顆粒雜訊。那是陰影取樣雜訊，不是模型問題，網頁也沒開陰影。`make check` 已經關掉陰影。
 - **表情是直接拉皮膚做出來的：** 正面效果可以，斜角看有小瑕疵（眼角殘留眼白、看得到切口裡的牙齒）。`smile` 比較像抿嘴淺笑。要更好，得把眼睛和嘴巴改成可替換的貼圖，或做成獨立網格。
 - **表情模型不會走路：** `tripo-face` 是靜態站姿。走路動畫在 `tripo-rigged-walking.glb`，兩者骨架名稱相同，可以在網頁端把 clip 套用過來。
-- **還沒做：** lip-sync（嘴型對聲音）、idle 動畫、glb 壓縮（Draco 或 meshopt）、搬到 React Three Fiber。
+- **還沒做：** lip-sync（嘴型對聲音）、idle 動畫、glb 壓縮（meshopt 加 KTX2）、搬到 React Three Fiber。
+
+## 下一輪：用完整流程重出（預估約 $1.00）
+
+一次解決臉側貼圖和腿部問題。完整的優化建議和來源，看[流程說明頁](https://claude.ai/artifact/1UGo2mkCY6ijrHULFEFTHD)（私人連結）。
+
+1. **概念圖（正面）：** 沿用 `完成檔/prompts.md` 的 prompt，改成**兩腿分開站**（雙腳約與肩同寬，大腿之間看得到空隙），手臂維持 A-pose。（$0.08）
+2. **側面、背面：** 用 nano-banana edit 端點，以第 1 步的正面圖當輸入，畫出**真正 90° 的側面**和背面。同一個角色、同樣服裝、同樣的白背景。（$0.16）
+3. **多視角轉 3D：** `tripo3d/h3.1/multiview-to-3d`。要先在 `gen3d.py` 加上這個端點，參數名和價格要先用 fal 的 OpenAPI 和價目頁確認。（約 $0.40）
+4. **綁骨 → 修權重 → 表情：** `python3 gen3d.py --rig web/models/<新名稱>.glb`，接著 `make fix face`。表情座標要對新模型重新校準。（$0.32）
+5. **驗證：** 用 `make check` 看走路；用 viewer 的 `?yaw=±35` 和 `?set=blink,mouthOpen` 看臉。並排比對舊版截圖，確認確實改善了才換成主力。
