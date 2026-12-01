@@ -28,7 +28,7 @@
 - **表情預設值：** Blender 匯出 shape key 時，會把當前值寫成 glTF 的 `mesh.weights`。匯出前要全部歸零，否則 three.js 一載入就是所有表情全開。
 - **眨眼衰減：** 衰減要平緩。試過「眼寬內完全閉合、外側快速衰減」，剪切太大會撕出三角面。也不要用法線硬性排除頂點，同樣會撕裂。
 - **口腔位置：** 要放在嘴唇範圍內皮膚最靠後的位置之後，否則斜角看會穿出臉頰。量 `y` 時要排除後腦勺（只取 `y < FRONT_Y`）。
-- **headless Chrome 截圖：** 要用 `--timeout=40000`（真實時間）。`--virtual-time-budget` 等不到大貼圖解碼完；macOS 也沒有 `timeout` 指令。大檔案偶爾還是會在載入完成前就截圖，空白時重截一次即可。
+- **headless Chrome 截圖：** 要用 `--timeout=40000`（真實時間）。`--virtual-time-budget` 等不到大貼圖解碼完；macOS 也沒有 `timeout` 指令。大檔案常在載入完成前就截圖，空白時要重截（v2-seg 系列要 3～8 次；加 `--virtual-time-budget=30000` 一起用比較穩），可以用 PIL 檢查亮度範圍自動重試。
 - **Claude in Chrome：** 這個 session 連到的 Chrome 不在本機，打不開 localhost，驗證要用本機的 headless Chrome。
 - **Blender 預覽的陰影：** 太陽光陰影在大腿內側這類被遮擋的區域，會產生顆粒狀的取樣雜訊，看起來像模型壞掉。驗證渲染一律關陰影（網頁也沒開）。判斷瑕疵來源要逐一排除：只看貼圖顏色（workbench）→ 素模 → 拔法線貼圖 → 固定粗糙度 → 關陰影。
 - **根位移：** 走路動畫帶根位移，固定鏡頭會拍到別條腿或拍出畫面，鏡頭要跟著 `Hips` 骨頭走。
@@ -40,6 +40,7 @@
 - **`face_rig.py` 換模型：** 在 `CALIB` 加一組值，key 是檔名前綴（`v2-rigged.glb` 對到 `v2`）。tripo 那組不要改。
 - **頭髮和臉是同一層外殼：** Tripo 輸出的模型是單一 mesh、單一材質。頭髮邊界的亮邊來自法線貼圖的雜訊，加上低粗糙度的反光，調 viewer 只能減輕。要讓頭髮真正分開，得在生成時分件，或手做頭髮。不要從現有模型依貼圖顏色硬切。
 - **單色髮片蓋不過原殼：** 原殼貼圖烘了陰影，疊上單色 plane 髮片看起來像灰色碎片，髮根也照樣黏臉（`blender/hair_cards_poc.py` 的 PoC）。手工髮片要有 alpha 髮絲貼圖並縮殼，不是加幾片就好。
+- **Hi3D split 的頂點色：** `hitem3d/hi3d/split` 輸出帶分件除錯色 `COLOR_0`，three.js 會乘進貼圖，要先拿掉（`blender/seg_export_hair.py`）。它是原網格依面切開，不補頭皮；`tripo3d/tripo/segment` 不會把頭髮分出來（整顆頭一件）。
 - **加獨立 mesh 的順序：** face → 加 mesh → tame。Blender 重新匯出會把材質預設值洗掉。新 mesh 不能命名為 `Head`。
 
 ## 主力與下一步

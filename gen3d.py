@@ -3,6 +3,7 @@
 用法：python3 gen3d.py 完成檔/xxx.png [名稱 ...] [--name 輸出名]   （不給名稱 = 全跑；--name 只能配一家）
 多視角：python3 gen3d.py front.png,left.png,back.png tripo-mv --name v2   （順序 front, left, back, right；2～4 張）
 綁骨：python3 gen3d.py --rig web/models/tripo.glb   → tripo-rigged*.glb
+分件：python3 gen3d.py --split web/models/v2.glb    → v2-seg-tripo.glb、v2-seg-hi3d.glb（各 $0.40）
 材質：python3 gen3d.py --tame web/models/v2*.glb      → 法線 0.3、粗糙度 0.7、金屬 0（免費，本機）
 任何一家失敗就 exit 1，讓 make 停下來。
 參數挑「網頁可用」的面數：5 萬面上下、PBR、A-pose。
@@ -49,6 +50,8 @@ COST = {
     "fal-ai/trellis-2": lambda a: {512: 0.25, 1024: 0.30, 1536: 0.35}[a.get("resolution", 1024)],
     "meshy/rigging": lambda a: 0.20 + (0.12 if a.get("enable_animation") else 0),
     "fal-ai/nano-banana-2": lambda a: 0.08 * a.get("num_images", 1),
+    "tripo3d/tripo/segment": lambda a: 0.40,  # $0.01/unit; Tripo bills segmentation as 40 credits (upper bound)
+    "hitem3d/hi3d/split": lambda a: 0.40,
 }
 LEDGER = ROOT / "costs.csv"
 
@@ -99,7 +102,7 @@ def run(name, image_url, out_name=None):
     for i, (url, key) in enumerate(urls.items()):  # meshy 綁骨時還有 rigged / walking / running
         dest = out / (f"{out_name}.glb" if i == 0 else f"{out_name}-{key}.glb")
         urllib.request.urlretrieve(url, dest)
-    if endpoint.startswith("tripo3d/"):
+    if endpoint.startswith("tripo3d/") and endpoint.endswith("-to-3d"):  # segment input is already fixed
         fix_tripo(out / f"{out_name}.glb")
     return out_name, f"${usd:.2f}", [f"{p} ({(out / p).stat().st_size // 1024} KB)" for p in sorted(os.listdir(out)) if p.startswith(out_name) and p.endswith(".glb")]
 
@@ -155,7 +158,27 @@ def rig(glb):
     return 1 if res[1].startswith("FAILED") else 0
 
 
+SPLITTERS = {
+    "seg-tripo": ("tripo3d/tripo/segment", lambda u: {"mesh_url": u}),
+    "seg-hi3d": ("hitem3d/hi3d/split", lambda u: {"mesh_url": u, "model": "general", "level": "high", "export_format": "glb"}),
+}
+
+
+def split(glb):
+    """現成 glb → 兩家分件服務並行 → web/models/<名稱>-seg-{tripo,hi3d}.glb。"""
+    MODELS.update(SPLITTERS)
+    url, stem = fal_client.upload_file(glb), Path(glb).stem
+    with ThreadPoolExecutor(len(SPLITTERS)) as pool:
+        results = list(pool.map(lambda n: run(n, url, f"{stem}-{n}"), SPLITTERS))
+    for res in results:
+        print(*res, flush=True)
+    print(f"累計花費 ${ledger_total():.2f}（costs.csv）")
+    return 1 if any(r[1].startswith("FAILED") for r in results) else 0
+
+
 if __name__ == "__main__":
+    if sys.argv[1] == "--split":  # python3 gen3d.py --split web/models/v2.glb
+        sys.exit(split(sys.argv[2]))
     if sys.argv[1] == "--rig":  # python3 gen3d.py --rig web/models/tripo.glb
         sys.exit(rig(sys.argv[2]))
     if sys.argv[1] == "--tame":  # python3 gen3d.py --tame web/models/v2*.glb (free, local)

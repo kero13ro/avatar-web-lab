@@ -107,4 +107,4 @@ make check   # 走路動畫側面 6 格 → blender/walk-check.png（關陰影�
 
 依貼圖顏色從現有模型硬切已經試過，行不通，見上方「頭髮分件的評估」。
 
-**2026-12-01 評估結果（$0）：** 規劃與付費實測提案見 [docs/hair-split-plan.md](docs/hair-split-plan.md)，量測與瀏海 PoC 見 [docs/hair-split-measure.md](docs/hair-split-measure.md)。結論：頭髮外殼比頭型厚約 6 cm，要縮殼就得補頭皮；單色髮片疊在原殼上反而更糟（`完成檔/v2-hair-poc-compare.png`）。建議先各花 $0.40 實測 `tripo3d/tripo/segment` 和 `hitem3d/hi3d/split`。
+**2026-12-01 評估結果（$0）：** 規劃與付費實測提案見 [docs/hair-split-plan.md](docs/hair-split-plan.md)，量測與瀏海 PoC 見 [docs/hair-split-measure.md](docs/hair-split-measure.md)。結論：頭髮外殼比頭型厚約 6 cm，要縮殼就得補頭皮；單色髮片疊在原殼上反而更糟（`完成檔/v2-hair-poc-compare.png`）。之後各花 $0.40 實測（共 $0.80）：`hitem3d/hi3d/split` 能把頭髮切成獨立一件（涵蓋 98.7%，夾帶耳朵和脖子、沒有頭皮），`tripo3d/tripo/segment` 不行。結果見 plan 檔的「付費實測結果」。
