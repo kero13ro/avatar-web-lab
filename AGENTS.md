@@ -6,7 +6,7 @@
 - `gen3d.py`：呼叫 fal 的 image-to-3D 和綁骨服務（`--rig`）。輸出 `web/models/<名稱>.glb` 和原始回應 `<名稱>.json`（`--name` 可改輸出名，避免覆蓋主力），並估價寫進 `costs.csv`。端點沒有 `COST` 規則時，會在送出前就拒絕；任何一家失敗就 exit 1。`fix_tripo()` 會依端點（`tripo3d/`）自動修正方向和貼圖大小。
 - `python3 gen3d.py --tame <glb...>`（`make tame`）：把法線 0.3、粗糙度 0.7、金屬 0 寫進 glb，並 prune 掉用不到的 ORM 貼圖。要在 `make face` 之後跑（face_rig 會重新匯出）；可以重複跑。
 - `blender/fix_weights.py in out`：修 AI 自動綁骨的腿部權重。胯下以下只保留同側腿骨的權重，再做平滑；離大腿骨超過 `THIGH_RADIUS` 的頂點（寬鬆衣服的下擺）不動。
-- `blender/face_rig.py in out [preview前綴]`：加 7 個表情 morph。眨眼是把眼睛區域壓扁；嘴巴是沿唇線切開網格，補上口腔和上牙。開頭的 `EYES`、`MOUTH` 等座標是針對 tripo-rigged 校準的，換模型要重新量（做一張正交正面渲染加格線來量）。
+- `blender/face_rig.py in out [preview前綴]`：加 7 個表情 morph。眨眼是把眼睛區域壓扁；嘴巴是沿唇線切開網格，補上口腔和上牙。開頭的 `CALIB` 依檔名前綴選座標（`tripo`、`v2`），換模型要加一組新的（做一張正交正面渲染加格線來量）。
 - `blender/preview_walk.py in.glb out.png [n]`：驗證用。從側面渲染走路動畫 n 格並拼成一條；固定關掉陰影，鏡頭跟著 Hips 走（`make check`）。
 - `blender/build_avatar.py`：第一版，用 primitive 拼的佔位角色，只當作流程範例。
 - `web/index.html`：three.js（importmap 走 CDN，不需要 build）。打光是 RoomEnvironment 加上暖色 key light 和冷色 rim light，tone mapping 用 AgX。
@@ -34,19 +34,18 @@
 - **根位移：** 走路動畫帶根位移，固定鏡頭會拍到別條腿或拍出畫面，鏡頭要跟著 `Hips` 骨頭走。
 - **概念圖兩腿太近：** 生成時大腿內側會黏在一起，造成綁骨「蹼」、膝蓋摺痕、胯下尖角。下次概念圖要兩腿分開站。
 - **Subsurface：** glTF 不會帶 Principled 的 Subsurface，皮膚的通透感由 web 端的打光補足。
-
 - **Blender 的 PATH：** 不要用 symlink 把 `Blender.app/Contents/MacOS/Blender` 連到 PATH。Blender 會照 symlink 的位置去找內建 Python，然後報 `No module named 'encodings'`。要改用 `exec` 真實路徑的 wrapper script。
 - **兩腿分開的模型不要跑 `fix_weights`：** v2 的原始綁骨本來就乾淨，跑了反而會在大腿上剝出直條接縫。跑之前要先 `make check` 看原始綁骨。
 - **multiview 的 `left`：** 指的是角色的左側，也就是角色在畫面裡面向左邊。`image_urls` 的順序固定是 front, left, back, right。
 - **`face_rig.py` 換模型：** 在 `CALIB` 加一組值，key 是檔名前綴（`v2-rigged.glb` 對到 `v2`）。tripo 那組不要改。
-
 - **頭髮和臉是同一層外殼：** Tripo 輸出的模型是單一 mesh、單一材質。頭髮邊界的亮邊來自法線貼圖的雜訊，加上低粗糙度的反光，調 viewer 只能減輕。要讓頭髮真正分開，得在生成時分件，或手做頭髮。不要從現有模型依貼圖顏色硬切。
 
-## 下一輪
-用完整流程重出（多視角、兩腿分開），步驟寫在 README 的「下一輪」。新模型確實比舊版好，才換成主力。
+## 主力與下一步
+- 主力是 v2（多視角、兩腿分開，`make mv`）。新模型要確實比 v2 好，並排比對過，才能換掉主力；`tripo*` 保留當對照，不覆蓋。
+- 現階段只做分析和免費調整，不重產。下一步是頭髮分件，見 README 的「下一步」。
 
 ## 刻意簡化（ponytail）
 - 表情是直接拉皮膚做出來的，沒有獨立的眼皮和嘴唇網格。品質上限見 README 的「已知問題」。
 - viewer 沒有 build 工具，也沒有框架。要嵌進正式網站時再搬去 React Three Fiber。
-- glb 沒有壓縮（tripo-face 約 6MB）。上線前再跑 `gltf-transform optimize`，viewer 也要對應加上 meshopt 或 Draco 的解碼器。
+- glb 沒有壓縮（v2-face 約 6MB）。上線前再跑 `gltf-transform optimize`，viewer 也要對應加上 meshopt 或 Draco 的解碼器。
 - 只做估價，沒有對帳。要對帳需要 fal admin key。

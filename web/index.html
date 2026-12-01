@@ -45,11 +45,11 @@ const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 10
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 
-// ?m=meshy → models/meshy.glb；沒給就用 Blender 建的 avatar.glb
-const m = new URLSearchParams(location.search).get('m');
+// ?m=meshy → models/meshy.glb；沒給就用主力 v2-face；?m= 空值是 Blender 建的 avatar.glb
+const m = new URLSearchParams(location.search).get('m') ?? 'v2-face';
 const nav = document.createElement('nav');
-nav.innerHTML = ['', 'hunyuan', 'tripo', 'meshy', 'meshy-walking', 'rodin', 'trellis', 'tripo-rigged-walking', 'tripo-rigged-animation', 'tripo-face', 'v2-rigged-walking', 'v2-face']
-  .map((n) => `<a href="?m=${n}" ${n === (m ?? '') ? 'class=on' : ''}>${n || 'blender'}</a>`).join('');
+nav.innerHTML = ['v2-face', 'v2-rigged-walking', '', 'hunyuan', 'tripo', 'meshy', 'meshy-walking', 'rodin', 'trellis', 'tripo-rigged-walking', 'tripo-rigged-animation', 'tripo-face']
+  .map((n) => `<a href="?m=${n}" ${n === m ? 'class=on' : ''}>${n || 'blender'}</a>`).join('');
 document.body.appendChild(nav);
 
 let mixer;
