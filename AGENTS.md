@@ -46,6 +46,7 @@
 - **glTF 匯入的 mesh 座標不是世界座標：** 節點帶 Y-up→Z-up 旋轉，`me.vertices` 的局部座標和 `matrix_world` 後不同；量測前先 `me.transform(matrix_world)`（`hair_split.py` 的 `load()`）。
 - **UV 縫會撕髮緣：** 匯入的 mesh 在 UV／法線縫有重複頂點，位移要先依座標焊接後算，同位置的頂點才會動得一樣。
 - **匯入的材質帶 Hi3D 的 Mix(COLOR_0)：** 只刪頂點色，材質會變黑；要重建 Skin／Hair 材質。
+- **切線歸屬要依貼圖重分：** Hi3D 切出來的邊有膚色面留在 Hair、深色髮束面留在 Head，推髮緣前先在切線兩側 3 圈內依貼圖亮度重分（`refine_cut`），否則推出來會露出鋸齒淺邊；只推髮色頂點。
 - **髮緣推太多會皺：** `push` ≥ 0.008（歸一化尺度）側邊髮束開始撕碎面，目前 0.005。
 - **headless Chrome 的空白判定：** 頁面有 nav 按鈕，整張亮度範圍不能拿來判空白，要裁中間區域；viewer 有 `?zoom=0.8` 拉近倍率（`v2-hair-split` 的 Head 比 v2-face 的取景框大）。
 

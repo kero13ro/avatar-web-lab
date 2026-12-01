@@ -1,4 +1,4 @@
-"""Try several hair-rim parameter sets, render close-ups, print a summary.
+"""Try several cut-refine / hair-rim parameter sets, render close-ups, print a summary.
 
 blender -b -P blender/hair_split_sweep.py -- in.glb out_prefix
 """
@@ -12,11 +12,11 @@ import hair_split as H
 import hair_split_preview as V
 
 SETS = {
-    "a": dict(push=0.0, push_radius=0.012),
-    "b": dict(push=0.003, push_radius=0.012),
-    "c": dict(push=0.005, push_radius=0.016),
-    "d": dict(push=0.008, push_radius=0.020),
-    "e": dict(push=0.012, push_radius=0.024),
+    "a": dict(),
+    "b": dict(refine_lum=0.32),
+    "c": dict(refine_rings=2),
+    "d": dict(refine_rings=4, refine_lum=0.28),
+    "e": dict(push=0.0),
 }
 src, out = sys.argv[sys.argv.index("--") + 1 :][:2]
 base = dict(H.P)

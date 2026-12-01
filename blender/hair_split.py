@@ -33,8 +33,10 @@ P = dict(
     scalp_behind_face=0.0015,  # sits this far behind the face mask
     scalp_under_hair=0.002,    # and this far under the innermost hair layer
     scalp_smooth_iters=60, scalp_pull=0.04,
+    # re-assign faces along the cut by texture luminance (skin bright, hair dark), band = N face rings
+    refine_rings=3, refine_lum=0.25, refine_iters=3, island_faces=30,
     # hair rim lift
-    push=0.005, push_radius=0.016, push_normal_mix=0.6,
+    push=0.005, push_radius=0.016, push_normal_mix=0.6, push_dark_only=True,
 )
 
 
@@ -230,6 +232,69 @@ def classify(hair_obj, img):
     return skin
 
 
+def refine_cut(obj, label, img):
+    """Flip faces near the hair/skin cut to whichever side their texture colour belongs to.
+
+    label: True = skin (Head), False = hair. Only a thin band is touched so eyebrows/eyes stay put.
+    """
+    me = obj.data
+    co, tris = mesh_arrays(me)
+    wid = weld(co)
+    nf = len(tris)
+    W, H = img.size
+    px = np.empty(W * H * 4, dtype=np.float32)
+    img.pixels.foreach_get(px)
+    lumtex = px.reshape(H, W, 4)[:, :, :3] @ np.array([0.2126, 0.7152, 0.0722])
+    uv = np.empty(len(me.loops) * 2, dtype=np.float32)
+    me.uv_layers.active.data.foreach_get("uv", uv)
+    uv = uv.reshape(nf, 3, 2)  # triangulated: loops are 3 per face in face order
+    c = uv.mean(1, keepdims=True)
+    pts = np.concatenate([c, (c + uv) / 2], axis=1)  # centroid + 3 midpoints to the corners
+    ix = np.clip((pts[..., 0] * (W - 1)).astype(int), 0, W - 1)
+    iy = np.clip((pts[..., 1] * (H - 1)).astype(int), 0, H - 1)
+    flum = lumtex[iy, ix].mean(1)
+    # face adjacency through welded edges
+    emap = {}
+    for fi in range(nf):
+        w = wid[tris[fi]]
+        for a, b in ((w[0], w[1]), (w[1], w[2]), (w[2], w[0])):
+            emap.setdefault((min(a, b), max(a, b)), []).append(fi)
+    nb = [[] for _ in range(nf)]
+    for fs in emap.values():
+        for a in fs:
+            nb[a] += [b for b in fs if b != a]
+    seam = [fi for fi in range(nf) if any(label[g] != label[fi] for g in nb[fi])]
+    ring = np.full(nf, 99)
+    q = list(seam)
+    ring[q] = 0
+    for fi in q:
+        if ring[fi] >= P["refine_rings"]:
+            continue
+        for g in nb[fi]:
+            if ring[g] > ring[fi] + 1:
+                ring[g] = ring[fi] + 1
+                q.append(g)
+    band = ring < P["refine_rings"]
+    lab = label.copy()
+    lab[band] = flum[band] > P["refine_lum"]
+    for _ in range(P["refine_iters"]):  # majority smoothing inside the band
+        new = lab.copy()
+        for fi in np.nonzero(band)[0]:
+            n = nb[fi]
+            if n and sum(lab[g] != lab[fi] for g in n) * 2 > len(n):
+                new[fi] = not lab[fi]
+        lab = new
+    flipped_islands = 0
+    for want in (True, False):  # tiny islands touching the band merge into the surroundings
+        for comp in face_components(tris, wid, lab == want):
+            if len(comp) < P["island_faces"] and band[comp].any():
+                lab[comp] = not want
+                flipped_islands += 1
+    log("refine band faces", int(band.sum()), "seam", len(seam), "hair->skin", int((lab & ~label).sum()),
+        "skin->hair", int((~lab & label).sum()), "islands", flipped_islands)
+    return lab
+
+
 def skin_uv(face_obj, img):
     """UV of a flat forehead texel, for the scalp (single colour continuous with the face)."""
     me = face_obj.data
@@ -308,7 +373,7 @@ def build_scalp(head_obj, hair_obj, uv):
     return o
 
 
-def lift_rim(hair_obj, skin_objs):
+def lift_rim(hair_obj, skin_objs, img):
     """Push hair vertices near the skin seam outward (smooth falloff) so the hair lies over the skin."""
     me = hair_obj.data
     co, tris = mesh_arrays(me)
@@ -366,6 +431,13 @@ def lift_rim(hair_obj, skin_objs):
     t = np.clip(dist / R, 0, 1)
     amt = P["push"] * (1 - t * t * (3 - 2 * t))
     amt[~np.isfinite(dist)] = 0
+    if P["push_dark_only"]:  # skin-coloured hair vertices stay put so no pale rim is pushed out
+        col, *_ = vertex_colors(hair_obj, img)
+        vl = col @ np.array([0.2126, 0.7152, 0.0722])
+        wl = np.zeros(n)
+        wl[wid] = vl
+        k = np.clip((P["refine_lum"] + 0.1 - wl) / 0.2, 0, 1)
+        amt *= k * k * (3 - 2 * k)
     new = pos + dirv * amt[:, None]
     me.vertices.foreach_set("co", new[wid].ravel())
     me.update()
@@ -416,25 +488,38 @@ def run(src, dst=None, quiet=False):
         while o.data.color_attributes:
             o.data.color_attributes.remove(o.data.color_attributes[0])
     skin_mask = classify(hair, base)
-    skin_part = extract(hair, skin_mask, "SkinPart")
-    hair_new = extract(hair, ~skin_mask, "Hair")
+    n_face = len(face.data.polygons)
+    for o in bpy.data.objects:
+        o.select_set(False)
+    face.select_set(True)
+    hair.select_set(True)
+    bpy.context.view_layer.objects.active = face
+    bpy.ops.object.join()  # faces: part_1 first, then part_12
+    allm = face
+    label = np.concatenate([np.ones(n_face, bool), skin_mask])
+    earneck = np.concatenate([np.zeros(n_face, bool), skin_mask])
+    label = refine_cut(allm, label, base)
+    hair_new = extract(allm, ~label, "Hair")
+    skin_part = extract(allm, label, "Head")
+    face = extract(allm, label & ~earneck, "FaceOnly")  # for scalp pinning / UV only
+    bpy.data.objects.remove(allm)
     uv = skin_uv(face, base)
     scalp = build_scalp(face, hair_new, uv)
-    lift_rim(hair_new, [face, skin_part])
-    bpy.data.objects.remove(hair)
-    # join face + ears/neck + scalp into Head
-    for o in (face, skin_part, scalp):
+    lift_rim(hair_new, [skin_part], base)
+    for o in (skin_part, scalp):
         o.data.materials.clear()
         o.data.materials.append(mats["Skin"])
     hair_new.data.materials.clear()
     hair_new.data.materials.append(mats["Hair"])
     pen = penetration(hair_new, [face, scalp])
+    bpy.data.objects.remove(face)
     for o in bpy.data.objects:
         o.select_set(False)
-    for o in (face, skin_part, scalp):
+    for o in (skin_part, scalp):
         o.select_set(True)
-    bpy.context.view_layer.objects.active = face
+    bpy.context.view_layer.objects.active = skin_part
     bpy.ops.object.join()
+    face = skin_part
     face.name = face.data.name = "Head"
     return dict(head=face, hair=hair_new, pen=pen, mats=mats)
 
