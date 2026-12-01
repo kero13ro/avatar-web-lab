@@ -39,9 +39,15 @@
 - **multiview 的 `left`：** 指的是角色的左側，也就是角色在畫面裡面向左邊。`image_urls` 的順序固定是 front, left, back, right。
 - **`face_rig.py` 換模型：** 在 `CALIB` 加一組值，key 是檔名前綴（`v2-rigged.glb` 對到 `v2`）。tripo 那組不要改。
 - **頭髮和臉是同一層外殼：** Tripo 輸出的模型是單一 mesh、單一材質。頭髮邊界的亮邊來自法線貼圖的雜訊，加上低粗糙度的反光，調 viewer 只能減輕。要讓頭髮真正分開，得在生成時分件，或手做頭髮。不要從現有模型依貼圖顏色硬切。
-- **單色髮片蓋不過原殼：** 原殼貼圖烘了陰影，疊上單色 plane 髮片看起來像灰色碎片，髮根也照樣黏臉（`blender/hair_cards_poc.py` 的 PoC）。手工髮片要有 alpha 髮絲貼圖並縮殼，不是加幾片就好。
+- **單色髮片蓋不過原殼：** 原殼貼圖烘了陰影，疊上單色 plane 髮片看起來像灰色碎片，髮根也照樣黏臉（PoC 已移除，見 commit f64f5b6）。手工髮片要有 alpha 髮絲貼圖並縮殼，不是加幾片就好。
 - **Hi3D split 的頂點色：** `hitem3d/hi3d/split` 輸出帶分件除錯色 `COLOR_0`，three.js 會乘進貼圖，要先拿掉（`blender/seg_export_hair.py`）。它是原網格依面切開，不補頭皮；`tripo3d/tripo/segment` 不會把頭髮分出來（整顆頭一件）。
 - **加獨立 mesh 的順序：** face → 加 mesh → tame。Blender 重新匯出會把材質預設值洗掉。新 mesh 不能命名為 `Head`。
+
+- **glTF 匯入的 mesh 座標不是世界座標：** 節點帶 Y-up→Z-up 旋轉，`me.vertices` 的局部座標和 `matrix_world` 後不同；量測前先 `me.transform(matrix_world)`（`hair_split.py` 的 `load()`）。
+- **UV 縫會撕髮緣：** 匯入的 mesh 在 UV／法線縫有重複頂點，位移要先依座標焊接後算，同位置的頂點才會動得一樣。
+- **匯入的材質帶 Hi3D 的 Mix(COLOR_0)：** 只刪頂點色，材質會變黑；要重建 Skin／Hair 材質。
+- **髮緣推太多會皺：** `push` ≥ 0.008（歸一化尺度）側邊髮束開始撕碎面，目前 0.005。
+- **headless Chrome 的空白判定：** 頁面有 nav 按鈕，整張亮度範圍不能拿來判空白，要裁中間區域；viewer 有 `?zoom=0.8` 拉近倍率（`v2-hair-split` 的 Head 比 v2-face 的取景框大）。
 
 ## 主力與下一步
 - 主力是 v2（多視角、兩腿分開，`make mv`）。新模型要確實比 v2 好，並排比對過，才能換掉主力；`tripo*` 保留當對照，不覆蓋。

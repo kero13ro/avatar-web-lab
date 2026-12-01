@@ -78,9 +78,9 @@ new GLTFLoader().load(m ? `models/${m}.glb` : 'avatar.glb', (gltf) => {
     mixer.clipAction(gltf.animations[0]).play();
   }
   setupFace(avatar, box);
-  // 除錯：?yaw=35 鏡頭繞目標轉幾度；?set=blinkLeft,smile 直接套用表情
+  // 除錯：?yaw=35 鏡頭繞目標轉幾度、?zoom=0.5 拉近（距離倍率）；?set=blinkLeft,smile 直接套用表情
   const q = new URLSearchParams(location.search);
-  camera.position.sub(controls.target).applyAxisAngle(new THREE.Vector3(0, 1, 0), (+q.get('yaw') || 0) * Math.PI / 180).add(controls.target);
+  camera.position.sub(controls.target).multiplyScalar(+q.get('zoom') || 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), (+q.get('yaw') || 0) * Math.PI / 180).add(controls.target);
   q.get('set')?.split(',').forEach((k) => setMorph(k, 1));
   window.avatar = avatar; // 方便在 console 調整
 });

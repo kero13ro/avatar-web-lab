@@ -1,6 +1,6 @@
-# 頭髮分件：量測與瀏海 PoC
+# 頭髮分件：量測與瀏海 PoC（已移除）
 
-全程免費（本機 Blender，沒有呼叫 fal）。腳本：`blender/hair_measure.py`、`blender/hair_cards_poc.py`。
+全程免費（本機 Blender，沒有呼叫 fal）。腳本：`blender/hair_measure.py`。
 
 ## 實驗 1：量測（v2-face.glb，世界座標，Z 向上，臉朝 -Y）
 
@@ -26,16 +26,7 @@
 
 ## 瀏海 PoC 結果
 
-做法：`hair_cards_poc.py` 載入 v2-face，對額頭每個 x 位置從前方做射線取得殼表面 y，7 片、每片 8 段的尖端收窄 strip 沿表面擺放（根部埋進殼內 1.2 cm 藏住頂緣，尖端外捲 1.2 cm），單色材質（粗糙度 0.7、金屬 0）、Head 骨 100% 權重，mesh 名 `HairCards`。輸出 `web/models/v2-hair-poc.glb`（再跑 `gen3d.py --tame`）。
-
-圖：`完成檔/v2-hair-poc-compare.png`（上排 v2-face，下排 v2-hair-poc；正面、yaw 35、yaw -35），Blender 預覽 `完成檔/v2-hair-poc-blender-*.png`。
-
-看起來怎樣（客觀）：
-- **沒有比原本好。** 髮片是單色、沒有貼圖和髮絲紋路，在 viewer 的打光下偏灰偏亮，像貼在瀏海前面的灰色碎片；Blender 預覽（打光較暗）顏色接近，但 viewer 不搭。原因是原本頭髮貼圖有烘進去的陰影，單色 plane 沒有。
-- 邊緣：尖端確實是獨立的尖角，輪廓比黏在皮膚上的外殼利，但因為底下還是原本的外殼，只是多了一層尖片，沒有解決「髮根黏在臉上」的問題；髮根埋進殼內，不穿臉，沒有浮空。
-- 側面（yaw ±35）：尖片懸在額頭前一點點，有淺淺的分離感，沒有穿模。
-- 表情：blink＋smile 開著（`?set=blink,smile`），瀏海在眉毛上方，morph 只動眼睛和嘴，完全不互相影響；面板七個 morph 還在，取景沒跑掉（`Head` mesh 仍是身體）。
-- viewer 正常載入 v2-hair-poc（走 `?m=v2-hair-poc`，viewer 的 nav 沒有這個連結，要手打）。
+瀏海髮片 PoC 已移除：單色髮片疊在原殼上像灰色碎片、髮根照樣黏臉，手工髮片只當備案（程式在 commit f64f5b6）。
 
 ## 手工擴展到整頭
 
@@ -46,8 +37,8 @@
 ## 對現有流程的影響
 
 - 綁骨：髮片全綁 Head 骨 100% 沒有問題，但鮑伯髮尾 / 兩側長髮需要隨頸／肩動（目前外殼的髮尾是 Head 與 neck 混合權重），要用 Head 以外的權重或次級骨。
-- `face_rig.py` CALIB：不用改；PoC 是 face_rig 之後的下游步驟，吃 v2-face 的座標（眼 z 1.495、臉前 y -0.171）。換模型要重量。
-- tame：`gen3d.py --tame` 對新 mesh 有效（粗糙度 0.7、金屬 0 已寫入），但 Blender 重新匯出會重置，**必須在 hair_cards_poc 之後跑 tame**（順序：face → hair → tame）。tame 不會動沒有貼圖的單色材質，OK。
+- `face_rig.py` CALIB：不用改；髮片是 face_rig 之後的下游步驟，吃 v2-face 的座標（眼 z 1.495、臉前 y -0.171）。換模型要重量。
+- tame：`gen3d.py --tame` 對新 mesh 有效（粗糙度 0.7、金屬 0 已寫入），但 Blender 重新匯出會重置，**必須在最後一次 Blender 匯出之後跑 tame**（順序：face → hair → tame）。tame 不會動沒有貼圖的單色材質，OK。
 - viewer：面板與 morph 只掛在有 morphTargetDictionary 的 mesh，HairCards 沒有 morph，不影響；材質載入時 metalness 被設 0，也不衝突。
 
 ## 坑
