@@ -38,7 +38,7 @@ scene.background = new THREE.Color('#1d2a2e');
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment()).texture;
 scene.environmentIntensity = 0.35;
 const key = new THREE.DirectionalLight('#ffe2cc', 2.2); key.position.set(-2, 3, 4);
-const rim = new THREE.DirectionalLight('#9fd0ff', 3.0); rim.position.set(3, 2, -4);
+const rim = new THREE.DirectionalLight('#9fd0ff', 1.2); // stronger turns the fused hair shell plastic-blue rim.position.set(3, 2, -4);
 scene.add(key, rim);
 
 const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 100);
@@ -56,7 +56,15 @@ let mixer;
 new GLTFLoader().load(m ? `models/${m}.glb` : 'avatar.glb', (gltf) => {
   const avatar = gltf.scene;
   // AI 模型的金屬度貼圖有雜訊 → 皮膚、頭髮出現白色金屬反光；風格化角色一律非金屬
-  avatar.traverse((o) => o.material && (o.material.metalness = 0));
+  avatar.traverse((o) => {
+    const mt = o.material;
+    if (!mt) return;
+    mt.metalness = 0;
+    // Hair is fused to the skin in one shell; the normal map is noisy along that seam and
+    // the roughness map makes hair glossy, which shows jagged highlights at the hairline.
+    if (mt.normalMap) mt.normalScale.setScalar(0.3);
+    if (mt.roughnessMap) { mt.roughnessMap = null; mt.roughness = 0.7; }
+  });
   scene.add(avatar);
   // 依外框取景：各家輸出的尺寸、原點都不同
   const head = avatar.getObjectByName('Head'); // 只認 mesh：綁骨模型常有同名骨頭
