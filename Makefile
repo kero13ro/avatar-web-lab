@@ -1,4 +1,4 @@
-.PHONY: help serve gen tripo fix face check build preview
+.PHONY: help serve gen tripo fix face tame check build preview
 
 IMG ?= 完成檔/nano-banana-2-20261201-0021-2.png
 NAME ?= tripo
@@ -18,13 +18,16 @@ gen: ## [付費 ~$3.90] IMG → 5 家 image-to-3D 比較
 tripo: ## [付費 ~$0.72] IMG → Tripo → 綁骨 → 修權重 → 表情（輸出 NAME*.glb，預設 tripo）
 	python3 gen3d.py $(IMG) tripo --name $(NAME)
 	python3 gen3d.py --rig $(M)/$(NAME).glb
-	$(MAKE) fix face
+	$(MAKE) fix face tame
 
 fix: ## 修 NAME-rigged*.glb 腿部權重（綁骨後跑一次；重跑會再平滑一次）
 	for f in $(RIGGED); do blender -b -P blender/fix_weights.py -- $$f $$f; done
 
 face: ## NAME-rigged.glb → NAME-face.glb（表情 morph）
 	blender -b -P blender/face_rig.py -- $(M)/$(NAME)-rigged.glb $(M)/$(NAME)-face.glb
+
+tame: ## 材質寫進 glb：法線 0.3、粗糙度 0.7、金屬 0（免費；可重複跑）
+	python3 gen3d.py --tame $(filter-out %_armature.glb,$(wildcard $(R)*.glb)) $(M)/$(NAME)-face.glb
 
 check: ## 驗證：走路動畫側面 6 格 → blender/walk-check.png（關陰影）
 	blender -b -P blender/preview_walk.py -- $(M)/$(NAME)-rigged-walking.glb blender/walk-check.png

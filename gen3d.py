@@ -3,6 +3,7 @@
 用法：python3 gen3d.py 完成檔/xxx.png [名稱 ...] [--name 輸出名]   （不給名稱 = 全跑；--name 只能配一家）
 多視角：python3 gen3d.py front.png,left.png,back.png tripo-mv --name v2   （順序 front, left, back, right；2～4 張）
 綁骨：python3 gen3d.py --rig web/models/tripo.glb   → tripo-rigged*.glb
+材質：python3 gen3d.py --tame web/models/v2*.glb      → 法線 0.3、粗糙度 0.7、金屬 0（免費，本機）
 任何一家失敗就 exit 1，讓 make 停下來。
 參數挑「網頁可用」的面數：5 萬面上下、PBR、A-pose。
 """
@@ -119,6 +120,31 @@ def fix_tripo(glb):
                    check=True, capture_output=True)
 
 
+def tame_material(glb):
+    """Bake web-friendly material defaults into the glb so any renderer gets them, not just our viewer.
+
+    Hair and head are one shell; the normal map is noisy along the hairline and the roughness map
+    makes hair glossy, which shows jagged highlights. Metalness maps are noise on stylized skin.
+    Idempotent.
+    """
+    b = Path(glb).read_bytes()
+    n = struct.unpack("<I", b[12:16])[0]
+    j, rest = json.loads(b[20 : 20 + n]), b[20 + n :]
+    for m in j.get("materials", []):
+        if "normalTexture" in m:
+            m["normalTexture"]["scale"] = 0.3
+        pbr = m.setdefault("pbrMetallicRoughness", {})
+        if pbr.pop("metallicRoughnessTexture", None) is not None:
+            pbr["roughnessFactor"] = 0.7
+        pbr["metallicFactor"] = 0
+    js = json.dumps(j, separators=(",", ":")).encode()
+    js += b" " * (-len(js) % 4)
+    Path(glb).write_bytes(struct.pack("<4sII", b"glTF", 2, 20 + len(js) + len(rest)) + struct.pack("<I4s", len(js), b"JSON") + js + rest)
+    # drop the now-unused ORM texture; keep leaf nodes (bone tips) intact
+    subprocess.run(["pnpm", "dlx", "@gltf-transform/cli", "prune", glb, glb, "--keep-leaves", "true"],
+                   check=True, capture_output=True)
+
+
 def rig(glb):
     """現成 glb → meshy/rigging → web/models/<名稱>-rigged.glb（含 walking / running）。"""
     name = Path(glb).stem + "-rigged"
@@ -132,6 +158,11 @@ def rig(glb):
 if __name__ == "__main__":
     if sys.argv[1] == "--rig":  # python3 gen3d.py --rig web/models/tripo.glb
         sys.exit(rig(sys.argv[2]))
+    if sys.argv[1] == "--tame":  # python3 gen3d.py --tame web/models/v2*.glb (free, local)
+        for g in sys.argv[2:]:
+            tame_material(g)
+            print(g, f"{Path(g).stat().st_size // 1024} KB")
+        sys.exit(0)
     argv, out_name = sys.argv[1:], None
     if "--name" in argv:
         i = argv.index("--name")
