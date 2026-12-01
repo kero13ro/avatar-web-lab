@@ -43,6 +43,8 @@ make help    # 列出所有指令
 make serve   # http://localhost:8765
 make gen     # [付費 ~$3.90] 同一張圖送 5 家 image-to-3D 比較
 make tripo   # [付費 ~$0.72] 主力流程：Tripo → 綁骨 → 修權重 → 表情
+# 多視角（front, left, back[, right]，2～4 張圖用逗號串接）[付費 $0.40]：
+python3 gen3d.py 正面.png,左側.png,背面.png tripo-mv --name v2
 make fix     # 只修腿部權重（綁骨後跑一次）
 make face    # 只重做表情（免費）
 make check   # 走路動畫側面 6 格 → blender/walk-check.png（關陰影，驗證腿部）
@@ -80,6 +82,13 @@ make check   # 走路動畫側面 6 格 → blender/walk-check.png（關陰影�
 - **表情是直接拉皮膚做出來的：** 正面效果可以，斜角看有小瑕疵（眼角殘留眼白、看得到切口裡的牙齒）。`smile` 比較像抿嘴淺笑。要更好，得把眼睛和嘴巴改成可替換的貼圖，或做成獨立網格。
 - **表情模型不會走路：** `tripo-face` 是靜態站姿。走路動畫在 `tripo-rigged-walking.glb`，兩者骨架名稱相同，可以在網頁端把 clip 套用過來。
 - **還沒做：** lip-sync（嘴型對聲音）、idle 動畫、glb 壓縮（meshopt 加 KTX2）、搬到 React Three Fiber。
+
+## v2：多視角重出結果（2026-12-01，實際花費 $0.96，分支 `feat/v2-multiview`）
+
+照下面「下一輪」的步驟跑完，主要產物是 `v2-face.glb` 和 `v2-rigged-walking.glb`。
+- **沒有跑 `fix_weights`。** 兩腿分開之後，原始綁骨就沒有蹼了。拿副本試跑過，結果反而在大腿上剝出直條接縫，所以不跑。
+- **表情：** `face_rig.py` 的 `CALIB["v2"]` 是重新量測的值，依檔名前綴自動選用，所以直接 `make face NAME=v2` 就好。
+- **已知問題：** 臉的左半邊（畫面右側）從眼下到下巴有一條直向的膚色接縫，應該是多視角貼圖拼接造成的。閉眼時，睫毛線下面會留一條眼白。
 
 ## 下一輪：用完整流程重出（預估約 $1.00）
 

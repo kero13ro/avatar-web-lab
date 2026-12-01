@@ -48,7 +48,7 @@ controls.enableDamping = true;
 // ?m=meshy → models/meshy.glb；沒給就用 Blender 建的 avatar.glb
 const m = new URLSearchParams(location.search).get('m');
 const nav = document.createElement('nav');
-nav.innerHTML = ['', 'hunyuan', 'tripo', 'meshy', 'meshy-walking', 'rodin', 'trellis', 'tripo-rigged-walking', 'tripo-rigged-animation', 'tripo-face']
+nav.innerHTML = ['', 'hunyuan', 'tripo', 'meshy', 'meshy-walking', 'rodin', 'trellis', 'tripo-rigged-walking', 'tripo-rigged-animation', 'tripo-face', 'v2-rigged-walking', 'v2-face']
   .map((n) => `<a href="?m=${n}" ${n === (m ?? '') ? 'class=on' : ''}>${n || 'blender'}</a>`).join('');
 document.body.appendChild(nav);
 

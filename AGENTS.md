@@ -34,6 +34,11 @@
 - **概念圖兩腿太近：** 生成時大腿內側會黏在一起，造成綁骨「蹼」、膝蓋摺痕、胯下尖角。下次概念圖要兩腿分開站。
 - **Subsurface：** glTF 不會帶 Principled 的 Subsurface，皮膚的通透感由 web 端的打光補足。
 
+- **Blender 的 PATH：** 不要用 symlink 把 `Blender.app/Contents/MacOS/Blender` 連到 PATH。Blender 會照 symlink 的位置去找內建 Python，然後報 `No module named 'encodings'`。要改用 `exec` 真實路徑的 wrapper script。
+- **兩腿分開的模型不要跑 `fix_weights`：** v2 的原始綁骨本來就乾淨，跑了反而會在大腿上剝出直條接縫。跑之前要先 `make check` 看原始綁骨。
+- **multiview 的 `left`：** 指的是角色的左側，也就是角色在畫面裡面向左邊。`image_urls` 的順序固定是 front, left, back, right。
+- **`face_rig.py` 換模型：** 在 `CALIB` 加一組值，key 是檔名前綴（`v2-rigged.glb` 對到 `v2`）。tripo 那組不要改。
+
 ## 下一輪
 用完整流程重出（多視角、兩腿分開），步驟寫在 README 的「下一輪」。新模型確實比舊版好，才換成主力。
 

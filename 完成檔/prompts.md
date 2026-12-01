@@ -20,7 +20,7 @@ Original character concept for a 3D model turnaround: a cute stylized young woma
 
 image-to-3D 用的概念圖：1:1、正面、A-pose、全身入鏡、乾淨背景。比例別用 skill 預設的 16:9。
 
-## 下一輪草稿（未生成）
+## 下一輪草稿（已於 v2 生成，見下節）
 重點：**兩腿分開站**（大腿內側不能黏在一起），並補上側面和背面。
 
 正面（text-to-image，1:1）：沿用上面的 prompt，把 `standing in a relaxed A-pose, arms slightly away from body` 換成：
@@ -36,3 +36,11 @@ Same character, same outfit, same proportions and colors, same plain light-gray 
 Same character, same outfit, same proportions and colors, same plain light-gray studio background. Exact back view, full body head to feet, same neutral A-pose with feet shoulder-width apart. Orthographic-like camera at chest height.
 ```
 注意：要是真正 90° 的側面。3/4 角度送進多視角模型，會生成扭曲的網格。
+
+## v2：nano-banana-2-20261201-1340.png ＋ edit-1340／1341
+照上面「下一輪草稿」原文生成，沒有另外修改（$0.24）。
+- 正面 `nano-banana-2-20261201-1340.png`：text-to-image，`--aspect 1:1 --num 1`，用的是原 prompt 把 A-pose 那句換掉的版本。兩條大腿之間有明顯空隙。袖子沒有蓋住手，對綁骨反而比較好。
+- 側面 `nano-banana-2-edit-20261201-1340.png`：edit 端點，輸入是正面圖，用側面 prompt。角色面向畫面左邊，看到的是**角色的左側**，對應 multiview 的 `left`。
+- 背面 `nano-banana-2-edit-20261201-1341.png`：edit 端點，輸入是正面圖，用背面 prompt。
+
+轉 3D：`python3 gen3d.py 正面,側面,背面 tripo-mv --name v2`，順序是 [front, left, back]。

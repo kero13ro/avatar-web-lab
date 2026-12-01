@@ -1,0 +1,65 @@
+{
+  "rigged_character_glb": {
+    "url": "https://v3b.fal.media/files/b/0ab4a318/zWH_43THuREEL5VsIhkGu_rigged_character.glb",
+    "content_type": "model/gltf-binary",
+    "file_name": "rigged_character.glb",
+    "file_size": 4431044
+  },
+  "rigged_character_fbx": {
+    "url": "https://v3b.fal.media/files/b/0ab4a318/8OVgwwQgnbSgO2IZBfSTV_rigged_character.fbx",
+    "content_type": "application/vnd.autodesk.fbx",
+    "file_name": "rigged_character.fbx",
+    "file_size": 5935148
+  },
+  "basic_animations": {
+    "walking_glb": {
+      "url": "https://v3b.fal.media/files/b/0ab4a318/EbFX6rQsqgpylh6GMT9G__walking.glb",
+      "content_type": "model/gltf-binary",
+      "file_name": "walking.glb",
+      "file_size": 4411268
+    },
+    "walking_fbx": {
+      "url": "https://v3b.fal.media/files/b/0ab4a319/EX4V_swluo8kf6MtHnYy6_walking.fbx",
+      "content_type": "application/vnd.autodesk.fbx",
+      "file_name": "walking.fbx",
+      "file_size": 5971516
+    },
+    "walking_armature_glb": {
+      "url": "https://v3b.fal.media/files/b/0ab4a318/kr5VPt9TJNwGFP7vmSa-k_walking_armature.glb",
+      "content_type": "model/gltf-binary",
+      "file_name": "walking_armature.glb",
+      "file_size": 89948
+    },
+    "running_glb": {
+      "url": "https://v3b.fal.media/files/b/0ab4a318/xt2zO2NOmU0ry4WRJ-cFS_running.glb",
+      "content_type": "model/gltf-binary",
+      "file_name": "running.glb",
+      "file_size": 4400656
+    },
+    "running_fbx": {
+      "url": "https://v3b.fal.media/files/b/0ab4a319/AI_WCcQMNX8rnTXXP5iYm_running.fbx",
+      "content_type": "application/vnd.autodesk.fbx",
+      "file_name": "running.fbx",
+      "file_size": 5954508
+    },
+    "running_armature_glb": {
+      "url": "https://v3b.fal.media/files/b/0ab4a318/ETwKq6NHJqz9YqwvHx_UH_running_armature.glb",
+      "content_type": "model/gltf-binary",
+      "file_name": "running_armature.glb",
+      "file_size": 79324
+    }
+  },
+  "animation_glb": {
+    "url": "https://v3b.fal.media/files/b/0ab4a31a/XHV9GYPeJGG1gbg59jNdB_animation.glb",
+    "content_type": "model/gltf-binary",
+    "file_name": "animation.glb",
+    "file_size": 4459080
+  },
+  "animation_fbx": {
+    "url": "https://v3b.fal.media/files/b/0ab4a31b/4fi04V2Jzy6tMRECcLPRT_animation.fbx",
+    "content_type": "application/vnd.autodesk.fbx",
+    "file_name": "animation.fbx",
+    "file_size": 6022428
+  },
+  "rig_task_id": "01a23022-9423-752a-832a-db74b190c4ec"
+}

@@ -9,22 +9,42 @@ blender -b -P blender/face_rig.py -- web/models/tripo-rigged.glb web/models/trip
 座標是世界座標（Z-up，臉朝 -Y），從正交正面渲染量出來，換模型要重量。
 """
 import math
+import os
 import sys
 
 import bmesh
 import bpy
 from mathutils import Vector
 
-# --- 校準參數（tripo-rigged.glb）---
-EYES = [(-0.071, 1.473), (0.071, 1.473)]  # 左（畫面左 = 角色右）、右眼中心 x, z
-EYE_HW, EYE_HH = 0.045, 0.026  # 半寬、半高（含睫毛線）
-MOUTH = (-0.004, 1.392)  # 嘴唇線中心 x, z
-MOUTH_HW = 0.027  # 嘴半寬
-FRONT_Y = -0.08  # y 小於這個才算臉正面（排除後腦勺、頭髮）
+# --- Calibration, picked by input filename prefix (fallback: tripo) ---
+CALIB = {
+    "tripo": dict(
+        eyes=[(-0.071, 1.473), (0.071, 1.473)],  # 左（畫面左 = 角色右）、右眼中心 x, z
+        eye_hw=0.045, eye_hh=0.026,  # 半寬、半高（含睫毛線）
+        mouth=(-0.004, 1.392),  # 嘴唇線中心 x, z
+        mouth_hw=0.027,  # 嘴半寬
+        front_y=-0.08,  # y 小於這個才算臉正面（排除後腦勺、頭髮）
+        cam_z=1.44,  # 預覽相機高度
+        cavity_w=0.75,  # 口腔寬度佔嘴寬的比例
+    ),
+    "v2": dict(
+        eyes=[(-0.052, 1.495), (0.052, 1.495)],
+        eye_hw=0.033, eye_hh=0.019,
+        mouth=(0.0, 1.417),
+        mouth_hw=0.028,
+        front_y=-0.08,
+        cam_z=1.46,
+        cavity_w=0.92,  # wider so the slit corners don't show a hole
+    ),
+}
 
 args = sys.argv[sys.argv.index("--") + 1 :]
 src, dst = args[0], args[1]
 preview = args[2] if len(args) > 2 else None
+_stem = os.path.basename(src).rsplit(".", 1)[0].removesuffix("-rigged")
+C = CALIB.get(_stem.split("-")[0], CALIB["tripo"])
+EYES, EYE_HW, EYE_HH = C["eyes"], C["eye_hw"], C["eye_hh"]
+MOUTH, MOUTH_HW, FRONT_Y = C["mouth"], C["mouth_hw"], C["front_y"]
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=src)
@@ -88,7 +108,7 @@ def inner(name, color, loc, scale):
 lip_back = max((M @ v.co).y for v in mesh.vertices
                if abs((M @ v.co).x - mx) < MOUTH_HW * 0.8 and abs((M @ v.co).z - mz) < 0.012 and (M @ v.co).y < FRONT_Y)
 print("mouth_y", round(mouth_y, 4), "lip_back", round(lip_back, 4))
-cavity = inner("MouthCavity", (0.12, 0.02, 0.03), (mx, lip_back + 0.003 + 0.016, mz - 0.005), (MOUTH_HW * 0.75, 0.016, 0.013))
+cavity = inner("MouthCavity", (0.12, 0.02, 0.03), (mx, lip_back + 0.003 + 0.016, mz - 0.005), (MOUTH_HW * C["cavity_w"], 0.016, 0.013))
 teeth = inner("Teeth", (0.75, 0.72, 0.68), (mx, lip_back + 0.006 + 0.004, mz + 0.0005), (MOUTH_HW * 0.5, 0.004, 0.0035))
 bpy.ops.object.select_all(action="DESELECT")
 for o in (cavity, teeth, body):
@@ -193,7 +213,7 @@ if preview:  # 每個表情各一張臉部特寫，拼成一排
     cam = bpy.data.objects.new("c", bpy.data.cameras.new("c"))
     scn.collection.objects.link(cam)
     cam.data.type, cam.data.ortho_scale = "ORTHO", 0.2
-    cam.location, cam.rotation_euler = (0, -3, 1.44), (math.pi / 2, 0, 0)
+    cam.location, cam.rotation_euler = (0, -3, C["cam_z"]), (math.pi / 2, 0, 0)
     scn.camera = cam
     keys = body.data.shape_keys.key_blocks
     for kb in keys:

@@ -7,3 +7,8 @@ time,endpoint,usd,note
 2026-12-01T00:22,fal-ai/trellis-2,0.3,trellis 1024p（補記）
 2026-12-01T00:29,tripo3d/h3.1/image-to-3d,0.4,tripo 第 2 次 align_image（補記）
 2026-12-01T00:38,meshy/rigging,0.32,tripo-rigged + animation（補記）
+2026-12-01T13:40,fal-ai/nano-banana-2,0.08,v2 正面概念圖
+2026-12-01T13:40,fal-ai/nano-banana-2/edit,0.08,v2 側面
+2026-12-01T13:41,fal-ai/nano-banana-2/edit,0.08,v2 背面
+2026-12-01T13:44,tripo3d/h3.1/multiview-to-3d,0.4,v2
+2026-12-01T13:45,meshy/rigging,0.32,v2-rigged

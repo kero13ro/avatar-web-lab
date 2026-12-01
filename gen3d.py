@@ -1,6 +1,7 @@
 """同一張概念圖 → fal 上多家 image-to-3D 並行生成 → web/models/<名稱>.glb
 
 用法：python3 gen3d.py 完成檔/xxx.png [名稱 ...] [--name 輸出名]   （不給名稱 = 全跑；--name 只能配一家）
+多視角：python3 gen3d.py front.png,left.png,back.png tripo-mv --name v2   （順序 front, left, back, right；2～4 張）
 綁骨：python3 gen3d.py --rig web/models/tripo.glb   → tripo-rigged*.glb
 任何一家失敗就 exit 1，讓 make 停下來。
 參數挑「網頁可用」的面數：5 萬面上下、PBR、A-pose。
@@ -27,16 +28,20 @@ for line in (ROOT / ".env").read_text().splitlines() if (ROOT / ".env").exists()
 MODELS = {
     "hunyuan": ("hunyuan-3d/v3.6/image-to-3d", lambda u: {"image_url": u, "face_count": 80000, "enable_pbr": True, "texture_resolution": "2k"}),
     "tripo": ("tripo3d/h3.1/image-to-3d", lambda u: {"image_url": u, "face_limit": 50000, "texture_quality": "detailed", "pbr": True}),
+    "tripo-mv": ("tripo3d/h3.1/multiview-to-3d", lambda u: {"image_urls": u, "face_limit": 50000, "texture_quality": "detailed", "pbr": True}),
     "meshy": ("meshy/v7.1/image-to-3d", lambda u: {"image_url": u, "target_polycount": 50000, "enable_pbr": True, "pose_mode": "a-pose", "enable_rigging": True}),
     "rodin": ("fal-ai/hyper3d/rodin/v2.5", lambda u: {"image_urls": [u], "quality_mesh_option": "50K Triangle", "material": "PBR", "TAPose": True}),
     "trellis": ("fal-ai/trellis-2", lambda u: {"image_url": u, "decimation_target": 50000, "texture_size": 2048}),
 }
 
 # 依 fal 價目表（2026-12）用實際參數估價；fal 用量 API 要 admin key 才查得到實際帳單
+TRIPO_COST = lambda a: ((0.20 if a.get("texture") is False else 0.40 if a.get("texture_quality") == "detailed" else 0.30)
+                        + (0.20 if a.get("geometry_quality") == "detailed" else 0) + (0.05 if a.get("quad") else 0))
+MULTIVIEW = {"tripo-mv"}
 COST = {
     "hunyuan-3d/v3.6/image-to-3d": lambda a: (0.60 if a.get("generate_type") == "Geometry" else 1.40) + (0.60 if a.get("view_images") else 0),
-    "tripo3d/h3.1/image-to-3d": lambda a: (0.20 if a.get("texture") is False else 0.40 if a.get("texture_quality") == "detailed" else 0.30)
-    + (0.20 if a.get("geometry_quality") == "detailed" else 0) + (0.05 if a.get("quad") else 0),
+    "tripo3d/h3.1/image-to-3d": TRIPO_COST,
+    "tripo3d/h3.1/multiview-to-3d": TRIPO_COST,  # same price table as image-to-3d
     "meshy/v7.1/image-to-3d": lambda a: 0.80 + (0.40 if a.get("should_texture", True) else 0)
     + (0.20 if a.get("enable_rigging") else 0) + (0.12 if a.get("enable_animation") else 0),
     "fal-ai/hyper3d/rodin/v2.5": lambda a: 0.40 + (0.80 if "HighPack" in str(a.get("addons")) else 0),
@@ -132,10 +137,16 @@ if __name__ == "__main__":
         i = argv.index("--name")
         out_name = argv[i + 1]
         del argv[i : i + 2]
-    names = argv[1:] or list(MODELS)
+    names = argv[1:] or [n for n in MODELS if n not in MULTIVIEW]
     if out_name and len(names) != 1:
         sys.exit("--name 只能配一家模型")
-    image_url = fal_client.upload_file(argv[0])
+    images = argv[0].split(",")
+    if (len(images) > 1) != all(n in MULTIVIEW for n in names):
+        sys.exit(f"多張圖只能配多視角模型 {sorted(MULTIVIEW)}，多視角模型也必須給多張圖")
+    if len(images) > 4:
+        sys.exit("多視角最多 4 張圖")
+    urls = [fal_client.upload_file(i) for i in images]
+    image_url = urls if len(urls) > 1 else urls[0]
     failed = False
     with ThreadPoolExecutor(len(names)) as pool:
         for res in pool.map(lambda n: run(n, image_url, out_name), names):
