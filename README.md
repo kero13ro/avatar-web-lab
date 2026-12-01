@@ -34,7 +34,7 @@ image-to-3D (Tripo H3.1)                   gen3d.py → web/models/tripo.glb
 three.js viewer                            web/index.html
 ```
 
-一行指令跑完主力流程：`make tripo IMG=完成檔/<圖>.png`（付費，約 $0.72）。
+一行指令跑完主力流程：`make tripo IMG=完成檔/<圖>.png`（付費，約 $0.72）。輸出檔名預設是 `tripo*`，會覆蓋現有主力；要保留對照組就加 `NAME=v2`，之後 `make fix face check NAME=v2` 也都要帶同一個 `NAME`。任何一家生成失敗，流程會直接停下來，不會拿舊檔去付費綁骨。
 
 ## 指令
 
@@ -88,5 +88,5 @@ make check   # 走路動畫側面 6 格 → blender/walk-check.png（關陰影�
 1. **概念圖（正面）：** 沿用 `完成檔/prompts.md` 的 prompt，改成**兩腿分開站**（雙腳約與肩同寬，大腿之間看得到空隙），手臂維持 A-pose。（$0.08）
 2. **側面、背面：** 用 nano-banana edit 端點，以第 1 步的正面圖當輸入，畫出**真正 90° 的側面**和背面。同一個角色、同樣服裝、同樣的白背景。（$0.16）
 3. **多視角轉 3D：** `tripo3d/h3.1/multiview-to-3d`。要先在 `gen3d.py` 加上這個端點，參數名和價格要先用 fal 的 OpenAPI 和價目頁確認。（約 $0.40）
-4. **綁骨 → 修權重 → 表情：** `python3 gen3d.py --rig web/models/<新名稱>.glb`，接著 `make fix face`。表情座標要對新模型重新校準。（$0.32）
+4. **綁骨 → 修權重 → 表情：** `python3 gen3d.py --rig web/models/<新名稱>.glb`，接著 `make fix face NAME=<新名稱>`。表情座標要對新模型重新校準。（$0.32）
 5. **驗證：** 用 `make check` 看走路；用 viewer 的 `?yaw=±35` 和 `?set=blink,mouthOpen` 看臉。並排比對舊版截圖，確認確實改善了才換成主力。

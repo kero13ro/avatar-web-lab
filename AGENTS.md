@@ -3,7 +3,7 @@
 讓 3D avatar 能在網站上渲染的實驗 repo。安裝、流程、指令、結果都在 [README.md](README.md)；這份只記 agent 需要知道的結構、規則，以及踩過的坑。
 
 ## 結構
-- `gen3d.py`：呼叫 fal 的 image-to-3D 和綁骨服務（`--rig`）。輸出 `web/models/<名稱>.glb` 和原始回應 `<名稱>.json`，並估價寫進 `costs.csv`。`fix_tripo()` 會自動修正 Tripo 的方向和貼圖大小。
+- `gen3d.py`：呼叫 fal 的 image-to-3D 和綁骨服務（`--rig`）。輸出 `web/models/<名稱>.glb` 和原始回應 `<名稱>.json`（`--name` 可改輸出名，避免覆蓋主力），並估價寫進 `costs.csv`。端點沒有 `COST` 規則時，會在送出前就拒絕；任何一家失敗就 exit 1。`fix_tripo()` 會依端點（`tripo3d/`）自動修正方向和貼圖大小。
 - `blender/fix_weights.py in out`：修 AI 自動綁骨的腿部權重。胯下以下只保留同側腿骨的權重，再做平滑；離大腿骨超過 `THIGH_RADIUS` 的頂點（寬鬆衣服的下擺）不動。
 - `blender/face_rig.py in out [preview前綴]`：加 7 個表情 morph。眨眼是把眼睛區域壓扁；嘴巴是沿唇線切開網格，補上口腔和上牙。開頭的 `EYES`、`MOUTH` 等座標是針對 tripo-rigged 校準的，換模型要重新量（做一張正交正面渲染加格線來量）。
 - `blender/preview_walk.py in.glb out.png [n]`：驗證用。從側面渲染走路動畫 n 格並拼成一條；固定關掉陰影，鏡頭跟著 Hips 走（`make check`）。

@@ -54,12 +54,13 @@ for e in mesh.edges:
     nbr[b].append(a)
 leg_vs = [v.index for v in mesh.vertices if (p := M @ v.co).z < crotch
           and (p.z < bone_z("LeftLeg") or dist_to_leg(p, "Left" if p.x > 0 else "Right") <= THIGH_RADIUS)]
+leg_set = set(leg_vs)
 for n, gi in idx.items():
     vg = body.vertex_groups[gi]
     w = {v.index: g.weight for v in mesh.vertices for g in v.groups if g.group == gi}
     for _ in range(SMOOTH_REPEAT):
         w = {i: 0.5 * w.get(i, 0) + 0.5 * sum(w.get(j, 0) for j in nbr[i]) / max(len(nbr[i]), 1) for i in leg_vs} | \
-            {i: x for i, x in w.items() if i not in set(leg_vs)}
+            {i: x for i, x in w.items() if i not in leg_set}
     for i, x in w.items():
         vg.add([i], x, "REPLACE")
 
