@@ -9,7 +9,8 @@
 - `blender/face_rig.py in out [preview前綴]`：加 7 個表情 morph。眨眼是把眼睛區域壓扁；嘴巴是沿唇線切開網格，補上口腔和上牙。開頭的 `CALIB` 依檔名前綴選座標（`tripo`、`v2`），換模型要加一組新的（做一張正交正面渲染加格線來量）。
 - `blender/preview_walk.py in.glb out.png [n]`：驗證用。從側面渲染走路動畫 n 格並拼成一條；固定關掉陰影，鏡頭跟著 Hips 走（`make check`）。
 - `blender/build_avatar.py`：第一版，用 primitive 拼的佔位角色，只當作流程範例。
-- `web/index.html`：three.js（importmap 走 CDN，不需要 build）。打光是 RoomEnvironment 加上暖色 key light 和冷色 rim light，tone mapping 用 AgX。
+- `web/index.html`：three.js（importmap 走 CDN，不需要 build）。打光是 RoomEnvironment 加上暖色 key light 和冷色 rim light，tone mapping 用 AgX。有載入進度條（Pages 會 gzip，百分比封頂 99%）；已掛 MeshoptDecoder。
+- `.github/workflows/pages.yml`：push main 時把 `web/` 部署到 GitHub Pages（https://kero13ro.github.io/avatar-web-lab/ ，repo 已公開）。checkout 要 `lfs: true`，否則部署出去的是 LFS 指標檔。
 - `完成檔/`：概念圖和 `prompts.md`（含每張風格參考圖取了哪些特徵）。
 - `參考圖/`：使用者提供的 3 張動畫截圖，**只作風格方向**，已 gitignore、不 commit。
 
@@ -44,8 +45,10 @@
 - 主力是 v2（多視角、兩腿分開，`make mv`）。新模型要確實比 v2 好，並排比對過，才能換掉主力；`tripo*` 保留當對照，不覆蓋。
 - 現階段只做分析和免費調整，不重產。下一步是頭髮分件，見 README 的「下一步」。
 
+- **`web/index.html` 的 rim light：** 第 41 行註解把 `rim.position.set(3, 2, -4)` 吃掉了，rim 一直在預設位置（正上方）。現在的打光是在這個狀態下調的，修正前要重新看截圖。
+
 ## 刻意簡化（ponytail）
 - 表情是直接拉皮膚做出來的，沒有獨立的眼皮和嘴唇網格。品質上限見 README 的「已知問題」。
 - viewer 沒有 build 工具，也沒有框架。要嵌進正式網站時再搬去 React Three Fiber。
-- glb 沒有壓縮（v2-face 約 6MB）。上線前再跑 `gltf-transform optimize`，viewer 也要對應加上 meshopt 或 Draco 的解碼器。
+- glb 沒有壓縮（v2-face 約 6MB，Pages 上要載 ~8 秒）。實測「`gltf-transform webp --quality 85` 再 `meshopt`」：v2-face 6.37→0.74 MB、v2-rigged-walking 4.15→0.71 MB，斜角截圖看不出差異，morph 與動畫正常（順序反過來 webp 會解掉 meshopt，反而變大；`resize` 也會）。要做就放在 Pages workflow 裡壓，repo 的 glb 不動，因為 Blender 匯入器不支援 meshopt。viewer 已有解碼器。
 - 只做估價，沒有對帳。要對帳需要 fal admin key。
