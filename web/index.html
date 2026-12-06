@@ -11,6 +11,9 @@ nav a{color:#cfe;padding:4px 10px;border-radius:6px;background:#0006;text-decora
 nav a.on{background:#cfe;color:#123}
 aside{position:fixed;top:56px;right:12px;display:grid;gap:6px;padding:10px;border-radius:8px;background:#0008;color:#cfe}
 aside label{display:grid;grid-template-columns:90px 140px;align-items:center}
+#load{position:fixed;inset:0;display:grid;place-content:center;gap:10px;color:#cfe;pointer-events:none;text-align:center}
+#load i{display:block;width:220px;height:4px;border-radius:2px;background:#0006}
+#load i b{display:block;height:100%;width:0;border-radius:2px;background:#cfe;transition:width .2s}
 </style>
 <script type="importmap">
 { "imports": {
@@ -20,11 +23,14 @@ aside label{display:grid;grid-template-columns:90px 140px;align-items:center}
 </script>
 </head>
 <body>
+<!-- 靜態文字：three.js 本身還在從 CDN 下載時就看得到 -->
+<div id=load><span>載入中…</span><i><b></b></i></div>
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(devicePixelRatio);
@@ -53,7 +59,17 @@ nav.innerHTML = ['v2-face', 'v2-rigged-walking', '', 'hunyuan', 'tripo', 'meshy'
 document.body.appendChild(nav);
 
 let mixer;
-new GLTFLoader().load(m ? `models/${m}.glb` : 'avatar.glb', (gltf) => {
+// 載入進度：Pages 會 gzip，Content-Length 是壓縮後大小、loaded 是解壓後 → 封頂 99%
+const load = document.getElementById('load');
+const onProgress = (e) => {
+  const mb = (e.loaded / 1048576).toFixed(1);
+  const pct = e.total ? Math.min(99, Math.round(e.loaded / e.total * 100)) : 0;
+  load.querySelector('span').textContent = pct ? `載入模型 ${pct}%（${mb} MB）` : `載入模型 ${mb} MB`;
+  load.querySelector('b').style.width = `${pct}%`;
+};
+const onError = (err) => { load.querySelector('span').textContent = `模型載入失敗：${err.message ?? err}`; };
+new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(m ? `models/${m}.glb` : 'avatar.glb', (gltf) => {
+  load.remove();
   const avatar = gltf.scene;
   // AI 模型的金屬度貼圖有雜訊 → 皮膚、頭髮出現白色金屬反光；風格化角色一律非金屬
   avatar.traverse((o) => {
@@ -83,7 +99,7 @@ new GLTFLoader().load(m ? `models/${m}.glb` : 'avatar.glb', (gltf) => {
   camera.position.sub(controls.target).applyAxisAngle(new THREE.Vector3(0, 1, 0), (+q.get('yaw') || 0) * Math.PI / 180).add(controls.target);
   q.get('set')?.split(',').forEach((k) => setMorph(k, 1));
   window.avatar = avatar; // 方便在 console 調整
-});
+}, onProgress, onError);
 
 // --- 表情：有 morph target 就鏡頭拉到臉、列滑桿、自動眨眼 ---
 let faceMeshes = [];
