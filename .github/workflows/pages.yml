@@ -1,0 +1,27 @@
+# web/ 部署到 GitHub Pages；glb 在 LFS，checkout 要拉 LFS 物件
+name: pages
+on:
+  push:
+    branches: [main]
+    paths: [web/**, .github/workflows/pages.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency: pages
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: d
+        uses: actions/deploy-pages@v4
